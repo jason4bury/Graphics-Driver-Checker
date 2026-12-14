@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-14
+First release.
+
+### Added
+- Finds the graphics cards in the PC and the driver each one has.
+- Nvidia cards: looks up the newest driver in Nvidia's own driver list and says whether it's newer, with Nvidia's version number beside Windows' one.
+- Download it and What's new buttons (open in the browser); Don't remind me about a version.
+- Intel and AMD cards: shows the installed version and opens the right driver page.
+- Check when Windows starts: checks quietly and only opens when there's a newer driver.
+- Light/Dark/same as Windows, Help (F1), Check now (F5); Slate colour.

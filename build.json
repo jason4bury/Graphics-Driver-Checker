@@ -1,0 +1,21 @@
+{
+  "AppName": "Graphics Driver Checker",
+  "EntryScript": "src\\Graphics-Driver-Checker.ps1",
+  "Icon": "assets\\Graphics-Driver-Checker.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for checking whether a newer graphics driver is out for your Nvidia or Intel graphics",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "Graphics-Driver-Checker.ps1": "src\\Graphics-Driver-Checker.ps1",
+      "New-GraphicsDriverCheckerShortcut.ps1": "src\\New-GraphicsDriverCheckerShortcut.ps1",
+      "Graphics Driver Checker.cmd": "release\\Graphics Driver Checker.cmd",
+      "assets\\Graphics-Driver-Checker.ico": "assets\\Graphics-Driver-Checker.ico",
+      "assets\\Graphics-Driver-Checker.png": "assets\\Graphics-Driver-Checker.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-GraphicsDriverCheckerShortcut.ps1"
+  }
+}
