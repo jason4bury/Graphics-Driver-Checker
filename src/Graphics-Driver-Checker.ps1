@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Graphics Driver Checker v<version>".
 $script:AppName     = 'Graphics Driver Checker'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for checking whether a newer graphics driver is out for your Nvidia or Intel graphics'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Graphics-Driver-Checker'
@@ -139,7 +139,7 @@ function Test-DarkLook {
         'Dark' { return $true }
         'System' {
             try { return ([int](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) }
-            catch { return $false }
+            catch { return $false }  # no Windows look setting saved: use the light look
         }
         default { return $false }
     }
@@ -709,7 +709,7 @@ function Compare-DriverVersion([string]$A, [string]$B) {
 }
 
 function Test-Laptop {
-    try { return [bool](@(Get-CimInstance Win32_Battery -ErrorAction Stop).Count) } catch { return $false }
+    try { return [bool](@(Get-CimInstance Win32_Battery -ErrorAction Stop).Count) } catch { return $false }   # no battery information: treat it as a desktop PC
 }
 
 function Get-NvidiaLatest($Card) {
