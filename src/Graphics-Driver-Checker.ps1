@@ -37,7 +37,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "Graphics Driver Checker v<version>".
 $script:AppName     = 'Graphics Driver Checker'
-$script:AppVersion  = '1.01'
+$script:AppVersion  = '1.02'
 $script:Description = 'PowerShell/WPF tool for checking whether a newer graphics driver is out for your Nvidia or Intel graphics'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/Graphics-Driver-Checker'
@@ -611,49 +611,101 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 Graphics Driver Checker looks at the graphics cards in your PC, sees which driver each one has, and tells you when a newer one is out. It checks every time it opens, and F5 or Check now checks again.
-
-NVIDIA CARDS
-For Nvidia cards it asks Nvidia's own free driver list (the same one the Nvidia app uses) for the newest driver for your exact card and your version of Windows. No account or key is needed. Windows shows Nvidia drivers with a long number such as 32.0.15.9147; the app turns that into Nvidia's own number (591.47 here), so you can compare them.
-If a newer one is out, Download it opens the driver in your web browser, and What's new opens Nvidia's page about it. Nothing is downloaded or installed by this app itself. If you don't want that version, press Don't remind me: the card stops showing it until an even newer driver comes out (Remind me again undoes it).
-
-INTEL AND AMD CARDS
-Intel and AMD don't let apps look up their newest drivers, so for those cards the app shows the version you have and a button that opens the right driver page on the maker's website, where you can compare. Intel's Driver & Support Assistant can also check and install Intel drivers for you.
-
-CHECK WHEN WINDOWS STARTS
+## Check when Windows starts
 Tick this at the bottom and the app checks quietly each time Windows starts. It only opens its window when there's a newer Nvidia driver you haven't said to skip; otherwise you won't see it at all. It's a shortcut in your Startup folder: untick it to take it away. Nothing else is changed and it doesn't need admin.
 
-LOOK
-Light, Dark or the same as Windows, at the bottom right. The new look is used the next time the app starts.
+=== Your cards
+## Nvidia cards
+For Nvidia cards it asks Nvidia's own free driver list (the same one the Nvidia app uses) for the newest driver for your exact card and your version of Windows. No account or key is needed. Windows shows Nvidia drivers with a long number such as 32.0.15.9147; the app turns that into Nvidia's own number (591.47 here), so you can compare them.
+- If a newer one is out, Download it opens the driver in your web browser, and What's new opens Nvidia's page about it. Nothing is downloaded or installed by this app itself.
+- If you don't want that version, press Don't remind me: the card stops showing it until an even newer driver comes out (Remind me again undoes it).
+## Intel and AMD cards
+Intel and AMD don't let apps look up their newest drivers, so for those cards the app shows the version you have and a button that opens the right driver page on the maker's website, where you can compare. Intel's Driver & Support Assistant can also check and install Intel drivers for you.
 
-WHERE YOUR SETTINGS ARE KEPT
+=== More
+## Look
+Light, Dark or the same as Windows, at the bottom right. The new look is used the next time the app starts.
+## Where your settings are kept
 On this PC in %APPDATA%\Graphics Driver Checker: settings.json (the look, when it last checked and the drivers you said to skip) and a log. About shows the full path. The only thing sent anywhere is your Nvidia card's ID and your Windows version, to Nvidia, to look up its driver.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="760" Height="700" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[A-Z][A-Z ,?]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
