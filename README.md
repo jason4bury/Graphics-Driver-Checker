@@ -35,7 +35,7 @@ Graphics Driver Checker is a PowerShell/WPF tool that tells you when a newer dri
 
 ## 📦 Installation
 
-1. Download `Graphics-Driver-Checker-v1.01.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
+1. Download `Graphics-Driver-Checker-v1.02.zip` from the [latest release](../../releases/latest) and unzip it wherever you like to keep it.
 2. Double-click **Graphics Driver Checker.cmd** in the unzipped folder. It makes a **Graphics Driver Checker** shortcut there and in the Start menu, and starts the tool. From then on, use the shortcut, the Start menu or a pinned taskbar button.
 
 Nothing is installed and no Windows settings are changed. The shortcut runs the script with PowerShell's execution policy bypassed for that run only.
